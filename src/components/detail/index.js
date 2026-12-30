@@ -13,3 +13,4 @@ export { default as CareSection } from './CareSection';
 export { default as BloomHistorySection } from './BloomHistorySection';
 export { default as ActivityLog } from './ActivityLog';
 export { default as DetailsSection } from './DetailsSection';
+export { default as EditFormCard } from './EditFormCard';

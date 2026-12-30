@@ -99,8 +99,9 @@ export async function updatePlant(id, updates) {
 
 /**
  * Delete a plant and all associated records.
- * Removes care logs, bloom logs, health logs, and journal entries first,
- * then deletes the plant itself.
+ * Preserves the parent name on any sports, deletes the plant, then cleans up
+ * bloom and health logs. Care logs and journal entries cascade in the database.
+ * If the plant delete fails, no history has been touched.
  * @param {string} id - Plant ID
  * @returns {Promise<void>}
  */
@@ -109,7 +110,11 @@ export async function deletePlant(id) {
   // before the rows referencing them are deleted.
   const [{ data: plant, error: plantFetchError }, { data: entries, error: entriesFetchError }] =
     await Promise.all([
-      supabase.from('plants').select('photo_url, photo_urls').eq('id', id).single(),
+      supabase
+        .from('plants')
+        .select('cultivar_name, nickname, photo_url, photo_urls')
+        .eq('id', id)
+        .single(),
       supabase.from('journal_entries').select('photos').eq('plant_id', id),
     ]);
   if (plantFetchError) throw plantFetchError;
@@ -121,22 +126,37 @@ export async function deletePlant(id) {
     ...(entries || []).flatMap((entry) => entry.photos || []),
   ].filter(Boolean);
 
-  // Delete associated records first (order doesn't matter, all independent)
-  const relatedDeletes = [
-    supabase.from('care_logs').delete().eq('plant_id', id),
-    supabase.from('bloom_log').delete().eq('plant_id', id),
-    supabase.from('health_log').delete().eq('plant_id', id),
-    supabase.from('journal_entries').delete().eq('plant_id', id),
-  ];
-
-  const results = await Promise.all(relatedDeletes);
-  for (const { error } of results) {
+  // sports.parent_required needs parent_plant_id or parent_cultivar_name, and
+  // deleting the plant nulls parent_plant_id, so record the name first.
+  const parentName = plant?.cultivar_name || plant?.nickname || 'Unknown';
+  const sportUpdates = await Promise.all([
+    supabase
+      .from('sports')
+      .update({ parent_cultivar_name: parentName })
+      .eq('parent_plant_id', id)
+      .is('parent_cultivar_name', null),
+    supabase
+      .from('sports')
+      .update({ parent_cultivar_name: parentName })
+      .eq('parent_plant_id', id)
+      .eq('parent_cultivar_name', ''),
+  ]);
+  for (const { error } of sportUpdates) {
     if (error) throw error;
   }
 
-  // Now delete the plant
   const { error } = await supabase.from('plants').delete().eq('id', id);
   if (error) throw error;
+
+  // care_logs and journal_entries cascade; bloom_log and health_log don't.
+  // The plant is already gone, so a cleanup failure is logged, not thrown.
+  const cleanup = await Promise.all([
+    supabase.from('bloom_log').delete().eq('plant_id', id),
+    supabase.from('health_log').delete().eq('plant_id', id),
+  ]);
+  for (const { error: cleanupError } of cleanup) {
+    if (cleanupError) console.error('Failed to clean up deleted plant records:', cleanupError);
+  }
 
   if (photoUrls.length > 0) {
     try {

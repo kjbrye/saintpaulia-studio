@@ -34,33 +34,24 @@ import {
   BloomHistorySection,
   ActivityLog,
   DetailsSection,
+  EditFormCard,
 } from '../components/detail';
-import EditableField from '../components/ui/EditableField';
-import PhotoUpload from '../components/plants/PhotoUpload';
-import { BloomColorPicker, PlantPhotoGallery } from '../components/plants';
 import { useSubscription } from '../hooks/useSubscription';
-import { Sparkles } from 'lucide-react';
 import NotesLog from '../components/ui/NotesLog';
 import { MiniPedigree } from '../components/lineage';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useSuppressNavShortcuts } from '../hooks/useKeyboardShortcuts';
 import {
   STATUS_LABELS,
-  STATUS_OPTIONS,
   ARCHIVE_OPTIONS,
   isArchived,
 } from '../constants/plantStatus';
 import {
-  BLOOM_TYPE_OPTIONS,
   BLOOM_TYPE_LABELS,
-  SIZE_CLASS_OPTIONS,
   SIZE_CLASS_LABELS,
-  EXTRA_BLOOM_COLORS,
   COMPOUND_BLOOM_COLORS,
   BI_MULTI_COLOR_OPTIONS,
-  LEAF_TYPE_OPTIONS,
   LEAF_TYPE_LABELS,
-  LEAF_COLOR_OPTIONS,
   LEAF_COLOR_LABELS,
 } from '../constants/plantOptions';
 
@@ -71,33 +62,6 @@ const LOCATION_OPTIONS = [
   { value: 'light_stand', label: 'Light Stand' },
   { value: 'greenhouse', label: 'Greenhouse' },
   { value: 'other', label: 'Other' },
-];
-
-const POT_SIZE_OPTIONS = [
-  { value: '', label: 'Select size...' },
-  { value: '2"', label: '2" (Mini/Starter)' },
-  { value: '2.5"', label: '2.5"' },
-  { value: '3"', label: '3" (Semi-mini)' },
-  { value: '3.5"', label: '3.5"' },
-  { value: '4"', label: '4" (Standard)' },
-  { value: '4.5"', label: '4.5"' },
-  { value: '5"', label: '5" (Large)' },
-  { value: '6"', label: '6"' },
-  { value: '6"+', label: '6"+ (Extra Large)' },
-];
-
-const BLOOM_COLOR_OPTIONS = [
-  { value: '', label: 'Select color...' },
-  { value: 'pink', label: 'Pink' },
-  { value: 'purple', label: 'Purple' },
-  { value: 'blue', label: 'Blue' },
-  { value: 'white', label: 'White' },
-  { value: 'red', label: 'Red' },
-  { value: 'lavender', label: 'Lavender' },
-  { value: 'coral', label: 'Coral' },
-  { value: 'bi-color', label: 'Bi-color' },
-  { value: 'multi', label: 'Multi-color' },
-  ...EXTRA_BLOOM_COLORS,
 ];
 
 const BLOOM_COLOR_LABELS = {
@@ -307,15 +271,6 @@ export default function PlantDetail() {
     }
   };
 
-  const formatDate = (dateStr) => {
-    if (!dateStr) return null;
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  };
-
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -349,14 +304,14 @@ export default function PlantDetail() {
     <div className="min-h-screen p-6 md:p-10">
       <div className="max-w-4xl mx-auto">
         {/* Toolbar */}
-        <header className="flex items-center justify-between mb-6">
+        <header className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div className="flex items-center gap-4">
             <button onClick={() => navigate(-1)} className="icon-container">
               <ArrowLeft size={20} style={{ color: 'var(--sage-600)' }} />
             </button>
             {isEditing && <h1 className="heading heading-lg">Edit Plant</h1>}
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {isEditing ? (
               <>
                 <button type="button" className="btn btn-secondary" onClick={handleCancel}>
@@ -414,6 +369,7 @@ export default function PlantDetail() {
                   className="icon-container"
                   onClick={() => setShowDeleteConfirm(true)}
                   title="Delete plant"
+                  aria-label="Delete plant"
                 >
                   <Trash2 size={18} style={{ color: 'var(--color-error)' }} />
                 </button>
@@ -442,13 +398,23 @@ export default function PlantDetail() {
         )}
 
         {isEditing ? (
-          <EditFormCard
-            formData={formData}
-            updateField={updateField}
-            allLocationOptions={allLocationOptions}
-            canAddMultiPhotos={canAddMultiPhotos}
-            formatDate={formatDate}
-          />
+          <>
+            <EditFormCard
+              formData={formData}
+              updateField={updateField}
+              allLocationOptions={allLocationOptions}
+              canAddMultiPhotos={canAddMultiPhotos}
+            />
+            <div className="flex justify-end">
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={() => setShowDeleteConfirm(true)}
+              >
+                <Trash2 size={18} /> Delete plant
+              </button>
+            </div>
+          </>
         ) : (
           <>
             <PlantHero
@@ -567,177 +533,4 @@ export default function PlantDetail() {
       )}
     </div>
   );
-
-  function EditFormCard({ formData, updateField, allLocationOptions, canAddMultiPhotos, formatDate }) {
-    if (!formData) return null;
-    return (
-      <div className="card p-6 mb-6">
-        <div className="flex flex-col md:flex-row gap-6">
-          <div className="flex-shrink-0 space-y-3">
-            <PhotoUpload
-              value={formData.photo_url}
-              onChange={(url) => updateField('photo_url', url)}
-            />
-            {canAddMultiPhotos ? (
-              <div className="w-48">
-                <label className="text-small text-muted block mb-2">More photos</label>
-                <PlantPhotoGallery
-                  value={formData.photo_urls || []}
-                  onChange={(urls) => updateField('photo_urls', urls)}
-                />
-              </div>
-            ) : (
-              <div
-                className="w-48 flex items-center gap-2 px-2 py-1.5 rounded-lg"
-                style={{ background: 'var(--cream-100)', border: '1px dashed var(--sage-300)' }}
-              >
-                <Sparkles size={12} style={{ color: 'var(--copper-500)' }} />
-                <span className="text-small" style={{ color: 'var(--text-muted)', fontSize: 11 }}>
-                  Add up to 5 photos with Premium
-                </span>
-              </div>
-            )}
-          </div>
-
-          <div className="flex-1 min-w-0 space-y-5">
-            <EditableField
-              label="Cultivar Name"
-              value={formData.cultivar_name}
-              isEditing
-              onChange={(v) => updateField('cultivar_name', v)}
-              placeholder="e.g., Optimara EverGrace"
-              required
-            />
-            <EditableField
-              label="Nickname"
-              value={formData.nickname}
-              isEditing
-              onChange={(v) => updateField('nickname', v)}
-              placeholder="e.g., Grace"
-            />
-          </div>
-        </div>
-
-        <div className="my-6" style={{ borderTop: '1px solid var(--sage-200)' }} />
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <EditableField
-            label="Acquired Date"
-            value={formData.acquisition_date}
-            isEditing
-            onChange={(v) => updateField('acquisition_date', v)}
-            type="date"
-          />
-          <EditableField
-            label="Source"
-            value={formData.source}
-            isEditing
-            onChange={(v) => updateField('source', v)}
-            placeholder="e.g., Local nursery"
-          />
-          <EditableField
-            label="Location"
-            value={formData.location}
-            isEditing
-            onChange={(v) => updateField('location', v)}
-            options={allLocationOptions}
-          />
-          <EditableField
-            label="Status"
-            value={formData.status}
-            isEditing
-            onChange={(v) => updateField('status', v)}
-            options={STATUS_OPTIONS}
-          />
-          <EditableField
-            label="Pot Size"
-            value={formData.pot_size}
-            isEditing
-            onChange={(v) => updateField('pot_size', v)}
-            options={POT_SIZE_OPTIONS}
-          />
-          <EditableField
-            label="Size Class"
-            value={formData.size_class}
-            isEditing
-            onChange={(v) => updateField('size_class', v)}
-            options={SIZE_CLASS_OPTIONS}
-          />
-
-          <div>
-            <EditableField
-              label="Bloom Color"
-              value={formData.bloom_color}
-              isEditing
-              onChange={(v) => {
-                updateField('bloom_color', v);
-                if (!COMPOUND_BLOOM_COLORS.has(v)) updateField('bloom_colors', []);
-              }}
-              options={BLOOM_COLOR_OPTIONS}
-            />
-            {COMPOUND_BLOOM_COLORS.has(formData.bloom_color) && (
-              <div style={{ marginTop: 12 }}>
-                <BloomColorPicker
-                  value={formData.bloom_colors || []}
-                  onChange={(colors) => updateField('bloom_colors', colors)}
-                  hint={
-                    formData.bloom_color === 'bi-color'
-                      ? 'Pick the two colors that make up this bloom.'
-                      : 'Pick all colors present in this bloom.'
-                  }
-                />
-              </div>
-            )}
-          </div>
-
-          <EditableField
-            label="Bloom Type"
-            value={formData.bloom_type}
-            isEditing
-            onChange={(v) => updateField('bloom_type', v)}
-            options={BLOOM_TYPE_OPTIONS}
-          />
-          <EditableField
-            label="Leaf Type"
-            value={formData.leaf_type}
-            isEditing
-            onChange={(v) => updateField('leaf_type', v)}
-            options={LEAF_TYPE_OPTIONS}
-          />
-          <EditableField
-            label="Leaf Color"
-            value={formData.leaf_color}
-            isEditing
-            onChange={(v) => updateField('leaf_color', v)}
-            options={LEAF_COLOR_OPTIONS}
-          />
-          <EditableField
-            label="AVSA Number"
-            value={formData.avsa_number}
-            isEditing
-            onChange={(v) => updateField('avsa_number', v)}
-            placeholder="e.g., 10822"
-          />
-          <EditableField
-            label="Hybridizer"
-            value={formData.hybridizer}
-            isEditing
-            onChange={(v) => updateField('hybridizer', v)}
-            placeholder="e.g., LLG Greenhouses"
-          />
-        </div>
-
-        <div className="my-6" style={{ borderTop: '1px solid var(--sage-200)' }} />
-
-        <EditableField
-          label="Notes"
-          value={formData.notes}
-          isEditing
-          onChange={(v) => updateField('notes', v)}
-          multiline
-          placeholder="Any notes about this plant..."
-        />
-      </div>
-    );
-  }
 }
