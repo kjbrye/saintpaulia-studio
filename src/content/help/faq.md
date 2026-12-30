@@ -30,7 +30,7 @@ The cultivar name is the official registered variety name (e.g., "Optimara EverG
 Yes. Each plant is a separate record. Use nicknames to tell them apart.
 
 **How do I delete a plant?**
-Open the plant's detail page, enter edit mode, and use the delete option. Note that deleting a plant also removes its care log history.
+Open the plant's detail page and tap the trash icon in the top toolbar, or enter edit mode and use the **Delete plant** button at the bottom of the form. You'll be asked to confirm. Deleting a plant also removes its care, bloom, health, and journal history, and this can't be undone. Any sports you registered from that plant are kept, with the parent recorded by its cultivar name.
 
 **Can I switch between grid and list view?**
 Yes. The Plant Library has a toggle for grid view (cards) and list view (compact text). You can also narrow the collection with the filter chips along the top, or open the filter drawer for more precise filtering.
